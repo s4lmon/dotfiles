@@ -8,6 +8,9 @@
 (package! claude-code-ide
   :recipe (:host github :repo "manzaltu/claude-code-ide.el"))
 (package! gptel)
+(package! shell-maker)
+(package! acp)
+(package! agent-shell)
 (package! minuet)
 (package! difftastic)
 (package! visible-auto-revert

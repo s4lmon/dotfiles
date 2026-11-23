@@ -86,9 +86,6 @@
   (setq auto-revert-use-notify t)
   (visible-auto-revert-mode 1))
 
-(load! "external-changes")
-(external-changes-mode 1)
-
 (after! corfu
   (setq corfu-auto-delay 0.2))
 
@@ -503,6 +500,19 @@
   (setq gptel-default-mode 'org-mode
         gptel-model 'claude-opus-5
         gptel-backend (gptel-make-anthropic "Claude" :stream t :key gptel-api-key)))
+
+;; agent-shell: ACP agents in Emacs, on subscription logins rather than API keys
+(use-package! agent-shell
+  :defer t
+  :commands (agent-shell agent-shell-cursor-start-agent agent-shell-anthropic-start-claude-code)
+  :init
+  (map! :leader
+        (:prefix ("l" . "llm")
+         :desc "Cursor agent" "C" #'agent-shell-cursor-start-agent
+         :desc "Agent shell" "A" #'agent-shell))
+  :config
+  (setq agent-shell-cursor-authentication
+        (agent-shell-cursor-make-authentication :none t)))
 
 ;; difftastic: structural diffs from magit (needs the difft binary)
 (use-package! difftastic
