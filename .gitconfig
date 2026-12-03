@@ -28,3 +28,5 @@
 [push]
 	autoSetupRemote = true
 	default = current
+[alias]
+	fa = fetch --all

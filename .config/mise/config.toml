@@ -1,2 +1,3 @@
 [tools]
 glab = { version = "latest", exe = "glab" }
+k9s = "latest"
