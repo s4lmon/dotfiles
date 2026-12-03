@@ -326,6 +326,19 @@
 (add-hook! '(c-mode-hook c++-mode-hook c-ts-mode-hook c++-ts-mode-hook)
            #'apheleia-mode)
 
+;; ROS splits src/ and include/<pkg>/
+(after! find-file
+  (setq cc-search-directories
+        '("." "../src" "../include/*" "../../src" "/usr/include" "/usr/local/include/*")))
+
+(defmacro my-map-other-file! (keymap)
+  `(map! :map ,keymap
+         (:localleader :desc "Other file" "ga" #'ff-find-other-file)
+         (:leader :desc "Other file" "mga" #'ff-find-other-file)))
+
+(after! cc-mode (my-map-other-file! c-mode-base-map))
+(after! c-ts-mode (my-map-other-file! c-ts-base-mode-map))
+
 (defun my-run-pre-commit-after-magit-stage ()
   "Run pre-commit on the staged file if in a valid Python project."
   (when (and (eq major-mode 'python-mode) buffer-file-name)
