@@ -4,7 +4,7 @@ Run `bash setup.sh`. The former Mac Spacemacs configuration is saved in
 `.spacemacs.macos`; the Linux `.spacemacs` is unchanged. The complete former
 Spacemacs installation remains locally at `~/.emacs.d.bak`.
 
-Doom enables the macOS module, uses JuliaMono, and maps Command to Meta and
+Doom enables the macOS module, uses Iosevka, and maps Command to Meta and
 Option to Super. AeroSpace reserves Option shortcuts. Homebrew installs GUI
 Emacs and required command-line tools. Run `~/doom-emacs/bin/doom sync --env` after
 changing shell paths so GUI Emacs inherits them.
@@ -26,8 +26,14 @@ Setup starts a named `doom` daemon through `com.hasan.doom` at login.
 Terminal `emacs` and `~/.local/bin/emacs-launch` use emacsclient with that
 same daemon. Option-Shift-E opens a GUI client; Option-E toggles layouts.
 The `com.hasan.sun-theme` agent updates terminal and prompt colours every
-30 minutes. Kitty uses 16pt JuliaMono on macOS, or 14pt when setup.sh finds a main display 3000px or wider (untracked local.conf), with Symbols Nerd Font Mono
+30 minutes. Kitty uses 16pt Iosevka Term on macOS, or 14pt when setup.sh finds a main display 3000px or wider (untracked local.conf), with Symbols Nerd Font Mono
 for icon glyphs; the shared Linux font size remains 11pt.
+
+The Iosevka collection includes all nine weights and ligatures. Doom uses
+light comments, regular strings and variables, medium calls and constants,
+semibold keywords and types, bold definitions, and extra-bold syntax warnings
+alongside the active theme's colors. The full weight range needs GUI Emacs;
+terminal applications use Kitty's regular/bold and italic faces.
 
 Verified on Emacs 31.1 (native Cocoa/NS, Apple Silicon): AeroSpace reports
 `AXWindow` / `AXStandardWindow` for emacsclient frames. The custom theme

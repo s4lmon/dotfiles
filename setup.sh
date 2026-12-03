@@ -43,7 +43,7 @@ install_pkgs_macos() {
   )
   local casks=(
     emacs-app
-    font-juliamono font-symbols-only-nerd-font font-hack-nerd-font font-sketchybar-app-font
+    font-iosevka font-symbols-only-nerd-font font-hack-nerd-font font-sketchybar-app-font
     nikitabobko/tap/aerospace
   )
   [ -d /Applications/kitty.app ] || casks+=(kitty)
@@ -93,14 +93,29 @@ install_pkgs_linux() {
     command -v "$t" >/dev/null || warn "$t not on PATH (install with your package manager)"
   done
 
-  # fontconfig does the matching, grep -q under pipefail misreports
-  if [ -z "$(fc-list JuliaMono 2>/dev/null)" ]; then
-    local dst=$HOME/.local/share/fonts/JuliaMono
-    log "downloading JuliaMono into $dst"
-    mkdir -p "$dst"
-    curl -fsSL https://github.com/cormullion/juliamono/releases/latest/download/JuliaMono-ttf.tar.gz | tar -xz -C "$dst"
-    fc-cache -f "$dst"
+  install_fonts_linux
+}
+
+install_fonts_linux() {
+  local font_version=34.9.0
+  local font_sha256=e29ad0728e56adb3e02dd27e37dff6eb1a40026f562f1808a8cf7ccc56545414
+  local font_dir=$HOME/.local/share/fonts/Iosevka
+  local font_archive
+  [ -f "$font_dir/Iosevka.ttc" ] && return 0
+  log "downloading Iosevka $font_version into $font_dir"
+  font_archive=$(mktemp)
+  if ! curl -fsSL --retry 3 "https://github.com/be5invis/Iosevka/releases/download/v$font_version/SuperTTC-Iosevka-$font_version.zip" -o "$font_archive"; then
+    rm -f "$font_archive"
+    return 1
   fi
+  if ! printf '%s  %s\n' "$font_sha256" "$font_archive" | sha256sum -c -; then
+    rm -f "$font_archive"
+    return 1
+  fi
+  mkdir -p "$font_dir"
+  unzip -o "$font_archive" 'Iosevka.ttc' -d "$font_dir"
+  rm -f "$font_archive"
+  fc-cache -f "$font_dir"
 }
 
 # ---------------------------------------------------------------------------
@@ -230,4 +245,6 @@ main() {
   log "done"
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
