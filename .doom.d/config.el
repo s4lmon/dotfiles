@@ -110,16 +110,44 @@
                  "gitlab.werewolf-banded.ts.net"
                  forge-gitlab-repository)))
 
+;; Spacemacs-style pop-ups: a lone window splits beside itself, right on a
+;; landscape frame and below on a portrait one, otherwise the other window is reused
+(defun my-main-windows ()
+  (seq-remove (lambda (window)
+                (or (window-parameter window 'window-side)
+                    (window-parameter window 'popup)))
+              (window-list nil 'no-minibuf)))
+
+(defun my-split-window-by-aspect (&optional window)
+  (let ((window (or window (selected-window))))
+    (when (and (= (length (my-main-windows)) 1)
+               (not (window-parameter window 'window-side)))
+      (split-window window nil
+                    (if (>= (frame-pixel-width) (frame-pixel-height)) 'right 'below)))))
+
+(setq split-window-preferred-function #'my-split-window-by-aspect)
+
+(defvar my-display-beside-action
+  '((display-buffer-reuse-window display-buffer-pop-up-window display-buffer-use-some-window)
+    (inhibit-same-window . t)
+    (some-window . mru))
+  "Show a buffer next to the current one without ever adding a third window.")
+
 ;; RET / click in magit diffs always visit the editable worktree file,
 ;; never the read-only .~{index}~ / .~HEAD~ blob, in the other window so magit stays put
 (defun my-magit-visit-file-reuse-window ()
   "Visit the worktree file at point in an existing window, never a new split."
   (interactive)
   (magit-diff-visit-file--internal
-   t (lambda (buf)
-       (pop-to-buffer buf '((display-buffer-reuse-window display-buffer-use-some-window)
-                            (inhibit-same-window . t)
-                            (some-window . mru))))))
+   t (lambda (buf) (pop-to-buffer buf my-display-beside-action))))
+
+;; menus sit in a bottom side window so closing one never deletes a real window
+(after! transient
+  (setq transient-display-buffer-action
+        '((display-buffer-in-side-window)
+          (side . bottom)
+          (dedicated . t)
+          (inhibit-same-window . t))))
 
 (after! magit
   ;; status pops into a side-by-side window instead of taking the current one
@@ -129,8 +157,15 @@
   (define-key magit-file-section-map [remap magit-visit-thing] #'my-magit-visit-file-reuse-window)
   (define-key magit-hunk-section-map [remap magit-visit-thing] #'my-magit-visit-file-reuse-window))
 
+;; Spacemacs-style SPC TAB for the last buffer, workspaces move to SPC W
+(when-let* ((workspace_map (lookup-key doom-leader-map (kbd "TAB")))
+            ((keymapp workspace_map)))
+  (map! :leader
+        :desc "workspace" "W" workspace_map
+        :desc "Last buffer" "TAB" #'evil-switch-to-windows-last-buffer))
+
 ;; Spacemacs-style window numbers (overrides Doom's SPC 1-9 workspace switching;
-;; workspaces remain reachable via SPC TAB 1-9)
+;; workspaces remain reachable via SPC W 1-9)
 (use-package! winum
   :config
   (setq winum-auto-setup-mode-line nil)
@@ -508,11 +543,106 @@
   :init
   (map! :leader
         (:prefix ("l" . "llm")
-         :desc "Cursor agent" "C" #'agent-shell-cursor-start-agent
-         :desc "Agent shell" "A" #'agent-shell))
+         :desc "Cursor agent" "C" #'agent-shell-cursor-start-agent)
+        (:prefix "a"
+         :desc "Agent shell" "c" #'agent-shell))
+  (set-evil-initial-state! 'agent-shell-mode 'emacs)
   :config
   (setq agent-shell-cursor-authentication
-        (agent-shell-cursor-make-authentication :none t)))
+        (agent-shell-cursor-make-authentication :none t)
+        agent-shell-display-action my-display-beside-action
+        agent-shell-file-display-action my-display-beside-action)
+  (map! :map agent-shell-mode-map
+        "<escape>" #'evil-normal-state
+        "<up>" #'my-agent-scroll-up
+        "<down>" #'my-agent-scroll-down
+        :n "q" #'quit-window
+        :n "i" #'my-agent-chat
+        :n "a" #'my-agent-chat
+        :n "x" #'my-agent-stop
+        :n "dd" #'my-agent-clear-input
+        :n "<up>" #'my-agent-scroll-up
+        :n "<down>" #'my-agent-scroll-down)
+  (set-face-attribute 'agent-shell-input nil :inherit 'my-agent-user)
+  (add-hook 'agent-shell-mode-hook #'my-agent-shell-setup))
+
+;; agent buffers type into the prompt by default, Esc gives full vim for reading
+(defun my-agent-scroll-down ()
+  (interactive)
+  (ignore-errors (scroll-up-line)))
+
+(defun my-agent-scroll-up ()
+  (interactive)
+  (ignore-errors (scroll-down-line)))
+
+(defun my-agent-stop ()
+  "Interrupt the agent without confirming."
+  (interactive)
+  (agent-shell-interrupt t))
+
+(defun my-agent-clear-input ()
+  "Discard the unsent prompt."
+  (interactive)
+  (when-let* ((process (get-buffer-process (current-buffer))))
+    (delete-region (or (marker-position comint-accum-marker) (process-mark process))
+                   (point-max))))
+
+(defun my-agent-chat ()
+  "Return to typing in the prompt."
+  (interactive)
+  (evil-emacs-state)
+  (goto-char (point-max)))
+
+(defun my-agent-refocus (window)
+  (when (eq window (selected-window))
+    (with-selected-window window
+      (my-agent-chat))))
+
+(defun my-agent-shell-setup ()
+  (setq-local comint-scroll-to-bottom-on-input 'this
+              evil-emacs-state-cursor 'bar)
+  (add-hook 'window-selection-change-functions #'my-agent-refocus nil t)
+  (add-hook 'after-change-functions #'my-agent-schedule-tint nil t))
+
+;; translucent bubbles, agent in the theme's orange and you in its accent
+(defface my-agent-reply '((t :extend t)) "Background behind agent replies.")
+(defface my-agent-user '((t :extend t)) "Background behind your prompts.")
+
+(defun my-agent-theme-h ()
+  (let ((bg (doom-color 'bg)))
+    (set-face-attribute 'my-agent-reply nil
+                        :background (doom-blend (hasan/kt--color 'peach 'orange) bg 0.15))
+    (set-face-attribute 'my-agent-user nil
+                        :background (doom-blend (hasan/kt--color 'sky 'cyan) bg 0.15))))
+
+(add-hook 'doom-load-theme-hook #'my-agent-theme-h)
+
+(defun my-agent-reply-p (_ state)
+  (string-suffix-p "agent_message_chunk" (or (map-elt state :qualified-id) "")))
+
+(defun my-agent-tint-replies ()
+  (remove-overlays (point-min) (point-max) 'my-agent-tint t)
+  (save-excursion
+    (goto-char (point-min))
+    (let (match)
+      (while (setq match (text-property-search-forward 'agent-shell-ui-state nil #'my-agent-reply-p))
+        (let ((overlay (make-overlay (prop-match-beginning match) (prop-match-end match))))
+          (overlay-put overlay 'my-agent-tint t)
+          (overlay-put overlay 'face 'my-agent-reply)
+          (overlay-put overlay 'priority -50))))))
+
+(defvar-local my-agent-tint-timer nil)
+
+(defun my-agent-schedule-tint (&rest _)
+  (unless (timerp my-agent-tint-timer)
+    (setq my-agent-tint-timer
+          (run-with-timer 0.2 nil
+                          (lambda (buffer)
+                            (when (buffer-live-p buffer)
+                              (with-current-buffer buffer
+                                (setq my-agent-tint-timer nil)
+                                (my-agent-tint-replies))))
+                          (current-buffer)))))
 
 ;; difftastic: structural diffs from magit (needs the difft binary)
 (use-package! difftastic

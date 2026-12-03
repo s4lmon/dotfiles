@@ -1,0 +1,3 @@
+#!/bin/sh
+/usr/bin/emacsclient -s doom --eval '(save-buffers-kill-emacs)'
+setsid -f emacs-launch >/dev/null 2>&1
