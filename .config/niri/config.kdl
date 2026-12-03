@@ -643,6 +643,7 @@ binds {
     Alt+Print { screenshot-window; }
     Mod+Shift+S { screenshot; }
     Ctrl+Shift+S hotkey-overlay-title="Annotate Screenshot: satty" { spawn-sh r#"grim -t ppm -o "$(niri msg -j focused-output | jq -r .name)" - | $HOME/.cargo/bin/satty --filename - --fullscreen --initial-tool crop --copy-command=wl-copy --annotation-size-factor 2.0 --output-filename="$(xdg-user-dir PICTURES)/Screenshots/%Y-%m-%d_%H:%M:%S.png" --actions-on-enter="save-to-clipboard,exit" --brush-smooth-history-size=5 --disable-notifications"#; }
+    Mod+Ctrl+Shift+S hotkey-overlay-title="Toggle Screen Recording" { spawn-sh r#"pkill -INT wf-recorder || wf-recorder -g "$(slurp -o)" -f "$HOME/Videos/$(date +%F_%H-%M-%S).mp4""#; }
 
     // Applications such as remote-desktop clients and software KVM switches may
     // request that niri stops processing the keyboard shortcuts defined here
@@ -661,6 +662,12 @@ binds {
     // Powers off the monitors. To turn them back on, do any input like
     // moving the mouse or pressing any other key.
     Mod+Shift+P { power-off-monitors; }
+}
+
+// Render on the AMD iGPU so an nvidia fall-off-bus can't freeze the desktop
+debug {
+    render-drm-device "/dev/dri/renderD129"
+    ignore-drm-device "/dev/dri/renderD128"
 }
 
 include "dms/outputs.kdl"
