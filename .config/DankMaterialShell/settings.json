@@ -222,7 +222,7 @@
   "dankLauncherV2UnloadOnClose": false,
   "useAutoLocation": true,
   "weatherEnabled": true,
-  "networkPreference": "wifi",
+  "networkPreference": "ethernet",
   "iconTheme": "System Default",
   "cursorSettings": {
     "theme": "System Default",
@@ -288,7 +288,11 @@
     ]
   },
   "bluetoothDevicePins": {},
-  "audioInputDevicePins": {},
+  "audioInputDevicePins": {
+    "preferredInput": [
+      "bluez_input.80:99:E7:DE:2C:80"
+    ]
+  },
   "audioOutputDevicePins": {},
   "gtkThemingEnabled": false,
   "qtThemingEnabled": false,
@@ -454,6 +458,8 @@
           "id": "systemTray",
           "enabled": false
         },
+        "composite",
+        "cue",
         "clipboard",
         "cpuUsage",
         "memUsage",
